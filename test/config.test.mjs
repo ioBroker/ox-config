@@ -78,3 +78,18 @@ test('format config covers source files only', () => {
         'unformatted.tsx',
     ]);
 });
+
+test('default ignore patterns skip hidden directories everywhere, output directories only next to the config file', () => {
+    assert.deepEqual(lint('ignores'), {
+        'kept1.js': ['eslint(no-debugger)'],
+        'kept2.js': ['eslint(no-debugger)'],
+        'kept3.js': ['eslint(no-debugger)'],
+    });
+
+    const { stdout } = run('oxfmt', 'ignores', '--list-different');
+    assert.deepEqual(stdout.trim().split(/\r?\n/).sort(), [
+        'src-admin/src/build/kept3.js',
+        'src/build/kept1.js',
+        'src/dist/kept2.js',
+    ]);
+});
