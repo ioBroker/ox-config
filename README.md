@@ -300,7 +300,7 @@ The shared rules are probably stricter than the old ones. If there are too many 
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.1.1 (2026-12-27)
 
 -   (@Apollon77) Oxlint and Oxfmt ignore hidden directories, `build` and `dist` by default. Projects with their own `ignorePatterns` in `oxlint.config.mts` have to add `...config.ignorePatterns` to get them
 
