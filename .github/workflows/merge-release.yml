@@ -3,7 +3,7 @@ name: Merge release
 # Merges the release PR created by create-release.yml. publish.yml publishes it afterwards.
 on:
     pull_request:
-        types: [opened, synchronize, reopened, labeled]
+        types: [synchronize, reopened, labeled]
 
 jobs:
     auto-merge:
