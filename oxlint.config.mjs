@@ -254,7 +254,7 @@ const reactRuleSet = { plugins: ['react'], rules: reactRules };
  * Config for ioBroker projects, to be spread into the `oxlint.config.mts` of a project.
  *
  * The rules are in `extends`, so `rules` and `overrides` of the project are merged with them. Oxlint does not
- * inherit `env` through `extends`, so it has to stay on the top level.
+ * inherit `env` and `ignorePatterns` through `extends`, so they have to stay on the top level.
  *
  * @type {import('oxlint').OxlintConfig}
  */
@@ -263,6 +263,8 @@ const config = {
     categories: { correctness: 'off' },
     env: { builtin: true, node: true },
     options: { typeAware: true },
+    // The leading slash limits a pattern to the directory of the config file, `build/` would also match `src/build/`
+    ignorePatterns: ['.*/', '/build/', '/dist/'],
     extends: [baseRuleSet],
 };
 

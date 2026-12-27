@@ -32,8 +32,8 @@ import config from '@iobroker/ox-config';
 
 export default {
     ...config,
-    // files to exclude from linting
-    ignorePatterns: ['.dev-server/', 'admin/', 'build/', 'test/'],
+    // more files to exclude from linting, see "Ignored files"
+    ignorePatterns: [...config.ignorePatterns, '/admin/', '/test/'],
     // rules to change for this project
     rules: {
         // 'jsdoc/require-param': 'off',
@@ -48,7 +48,7 @@ import config from '@iobroker/ox-config/oxfmt.config.mjs';
 
 export default {
     ...config,
-    ignorePatterns: [...config.ignorePatterns, 'admin/', 'build/'],
+    ignorePatterns: [...config.ignorePatterns, '/admin/', '/test/'],
 };
 ```
 
@@ -67,10 +67,40 @@ Things to know:
 
 - **Use the file extension `.mts`.** Neither tool finds a `.mjs` config on its own. Both then use their own defaults without an error.
 - **Spread the Oxlint config, do not put it into `extends`.** Oxlint does not take over `env` and `ignorePatterns` from `extends`, so it would report `process` and other Node.js globals as undefined in JavaScript files.
-- **Keep `...config.ignorePatterns` in the Oxfmt config.** These patterns limit Oxfmt to JavaScript and TypeScript files. Without them it also formats JSON, Markdown, YAML, CSS and more.
+- **Keep `...config.ignorePatterns` if you set your own `ignorePatterns`,** otherwise the default patterns are lost. In the Oxfmt config they also limit Oxfmt to JavaScript and TypeScript files. Without them it formats JSON, Markdown, YAML, CSS and more.
 - **List `node_modules` in `.gitignore`.** Oxlint skips the files that are listed there and has no built-in exclusion for `node_modules`.
 - **Some rules for JavaScript files need an override.** The config switches some rules on or off for `.js`, `.cjs`, `.mjs` and `.jsx` files only, and such an override wins over `rules`. To change `no-undef` for example, use `overrides: [{ files: ['**/*.js'], rules: { 'no-undef': 'off' } }]`.
 - **Editor:** install the [Oxc extension](https://oxc.rs/docs/guide/usage/linter/editors.html) instead of the ESLint and Prettier extensions.
+
+## Ignored files
+
+Both configs ignore these directories by default:
+
+| Pattern    | Ignores                                                                                  |
+| ---------- | ---------------------------------------------------------------------------------------- |
+| `.*/`      | Hidden directories at any depth, for example `.claude/`, `.dev-server/` and `.vscode/`   |
+| `/build/`  | The build output next to the config file                                                 |
+| `/dist/`   | The build output next to the config file                                                 |
+
+**Start a pattern for a directory with a slash.** `/lib/` ignores only the directory next to the config file. `lib/` ignores every directory with this name, also `src/lib/`, and nothing reports that these source files are not checked.
+
+These files are not ignored by default, because it depends on the project whether they should be checked. Add the patterns that you need:
+
+| Pattern                    | When to add it                                                                                  |
+| -------------------------- | ----------------------------------------------------------------------------------------------- |
+| `/admin/`                  | `admin` contains only build output and JSON config. Do not add it if you maintain source code there |
+| `/test/`, `**/*.test.js`   | The tests should not be checked                                                                 |
+| `**/adapter-config.d.ts`   | The file is generated or does not follow the rules                                              |
+| `/*.config.*`              | The config files of tools should not be checked                                                 |
+
+Other things to know:
+
+- **Monorepos:** `/build/` does not match `packages/example/build/`. Add patterns like `/packages/*/build/`.
+- **Frontend in a subdirectory with its own `oxlint.config.mts`:** Oxlint uses only the patterns of that config for the files there. Repeat a pattern like `**/*.test.js` there if needed.
+- **Copies of the project in a hidden directory,** for example Git worktrees in `.claude/worktrees/`: add the directory to `.gitignore`. Oxlint also loads the config files in ignored directories, and stops with ``The `options.typeAware` option is only supported in the root config``. It does not do that for directories in `.gitignore`.
+- **Start both tools without `-c`.** Patterns are relative to the directory of the config file, so with `-c node_modules/...` they do not match. With `-c`, Oxlint also does not use the config of a subdirectory.
+
+To see which files Oxlint checks, run `npx oxlint --debug=files`.
 
 ## ES modules
 
@@ -106,9 +136,10 @@ import { reactConfig } from '@iobroker/ox-config';
 export default {
     ...reactConfig,
     options: undefined,
-    ignorePatterns: ['build/'],
 };
 ```
+
+The default ignore patterns apply to the subdirectory too, so `src-admin/build/` is ignored. The Oxfmt config in the root directory also applies to the subdirectory, so add the output directory there, for example `'/src-admin/build/'`.
 
 One `oxlint` run in the root directory then checks backend and frontend, each with its own config. Do not exclude the subdirectory in the root config. Always start Oxlint in the root directory, because the type-aware rules are off if it is started in the subdirectory. A separate lint script for the frontend is not needed any more. The `rules` of the root config do not apply to the subdirectory, so repeat them there if needed.
 
@@ -149,7 +180,7 @@ export default {
 
     | Old                                                 | New                                                                                     |
     | --------------------------------------------------- | --------------------------------------------------------------------------------------- |
-    | `[...config, { ignores: [...] }]`                   | `ignorePatterns: [...]` in `oxlint.config.mts`, but without a frontend directory such as `src-admin/` |
+    | `[...config, { ignores: [...] }]`                   | `ignorePatterns: [...config.ignorePatterns, ...]` in both config files, see [Ignored files](#ignored-files). Do not take over a frontend directory such as `src-admin/` |
     | `[...config, { rules: {...} }]`                     | `rules: {...}` in `oxlint.config.mts`                                                   |
     | `[...config, { files: [...], rules: {...} }]`       | `overrides: [{ files: [...], rules: {...} }]` in `oxlint.config.mts`                    |
     | `[...config, ...esmConfig]`                         | `...esmConfig`                                                                          |
@@ -249,7 +280,7 @@ For projects that never used `@iobroker/eslint-config` and have their own `eslin
 
     | Old                                                  | New                                                                         |
     | ---------------------------------------------------- | --------------------------------------------------------------------------- |
-    | `.eslintignore`, `ignorePatterns`, `ignores`         | `ignorePatterns` in `oxlint.config.mts`                                     |
+    | `.eslintignore`, `ignorePatterns`, `ignores`         | `ignorePatterns` in both config files, see [Ignored files](#ignored-files)  |
     | `env`, `languageOptions.globals`                     | `env` and `globals`. Node.js is already set, keep it with `...config.env`   |
     | `extends`, `plugins`, `parser`, `parserOptions`      | Not needed for the rules of this package                                    |
     | `rules`                                              | `rules`, with the prefix `typescript/` instead of `@typescript-eslint/`     |
@@ -269,6 +300,10 @@ The shared rules are probably stricter than the old ones. If there are too many 
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+-   (@Apollon77) Oxlint and Oxfmt ignore hidden directories, `build` and `dist` by default. Projects with their own `ignorePatterns` in `oxlint.config.mts` have to add `...config.ignorePatterns` to get them
+
 ### 0.1.0 (2026-12-27)
 
 -   (@Apollon77) initial release
