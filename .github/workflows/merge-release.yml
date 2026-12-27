@@ -11,8 +11,8 @@ jobs:
         if: |
             github.event.pull_request.head.repo.full_name == github.repository &&
             github.event.pull_request.head.ref == 'official-release' &&
-            github.event.pull_request.user.login == 'foxbot76' &&
-            github.actor == 'foxbot76'
+            github.event.pull_request.user.login == 'Automator77' &&
+            github.actor == 'Automator77'
         runs-on: ubuntu-latest
         permissions:
             contents: write
@@ -23,7 +23,7 @@ jobs:
               env:
                   GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}'
                   MERGE_LABELS: 'automated pr 🔧'
-                  MERGE_FILTER_AUTHOR: 'foxbot76'
+                  MERGE_FILTER_AUTHOR: 'Automator77'
                   MERGE_FORKS: 'false'
                   MERGE_DELETE_BRANCH: 'false'
                   UPDATE_LABELS: 'automated pr 🔧'

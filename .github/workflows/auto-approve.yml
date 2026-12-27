@@ -7,7 +7,7 @@ on:
 jobs:
     auto-approve:
         if: |
-            github.actor == 'foxbot76' &&
+            github.actor == 'Automator77' &&
             github.event.label.name == 'automated pr 🔧'
 
         runs-on: ubuntu-latest
