@@ -58,6 +58,12 @@ test('ESM config adds the module rules', () => {
     });
 });
 
+test('combined React and ESM config keeps the exceptions of the React config', () => {
+    assert.deepEqual(lint('react-esm'), {
+        'List.tsx': ['react(jsx-key)', 'unicorn(prefer-node-protocol)'],
+    });
+});
+
 test('format config covers source files only', () => {
     const { stdout } = run('oxfmt', 'format', '--list-different');
     assert.deepEqual(stdout.trim().split(/\r?\n/).sort(), [

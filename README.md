@@ -112,14 +112,14 @@ export default {
 
 One `oxlint` run in the root directory then checks backend and frontend, each with its own config. Do not exclude the subdirectory in the root config. Always start Oxlint in the root directory, because the type-aware rules are off if it is started in the subdirectory. A separate lint script for the frontend is not needed any more. The `rules` of the root config do not apply to the subdirectory, so repeat them there if needed.
 
-To combine React and ESM rules, merge the `extends` of both configs:
+To combine React and ESM rules, merge the `extends` of both configs. `reactConfig` has to come last, because it switches off a rule of the default config:
 
 ```ts
 import { esmConfig, reactConfig } from '@iobroker/ox-config';
 
 export default {
     ...reactConfig,
-    extends: [...reactConfig.extends, ...esmConfig.extends],
+    extends: [...esmConfig.extends, ...reactConfig.extends],
 };
 ```
 
