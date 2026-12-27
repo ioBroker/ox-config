@@ -43,7 +43,14 @@ const tsOnlyRules = {
     'prefer-const': 'error',
     'prefer-rest-params': 'error',
     'prefer-spread': 'error',
-    'typescript/consistent-type-imports': 'error',
+    'typescript/consistent-type-imports': [
+        'error',
+        {
+            prefer: 'type-imports',
+            fixStyle: 'inline-type-imports',
+            disallowTypeAnnotations: false,
+        },
+    ],
     'typescript/explicit-function-return-type': [
         'error',
         {
@@ -52,6 +59,7 @@ const tsOnlyRules = {
         },
     ],
     'typescript/explicit-module-boundary-types': ['error', { allowArgumentsExplicitlyTypedAsAny: true }],
+    'typescript/no-import-type-side-effects': 'error',
     'typescript/no-inferrable-types': ['error', { ignoreProperties: true, ignoreParameters: true }],
     'typescript/no-require-imports': 'error',
 };

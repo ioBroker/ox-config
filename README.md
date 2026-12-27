@@ -205,6 +205,13 @@ Remove the `ts-node` section from the `tsconfig` files. Also search the source c
 
 ### Differences to `@iobroker/eslint-config`
 
+Imports that are used only as types have to be marked as type imports: `import type { A }`, or `import { type A, b }` in a mixed import. A statement that contains only types has to use `import type { A }`, because `import { type A }` can leave an empty import behind that still loads the module. Two commands change the existing imports. The second one is limited to one rule, because `--fix-suggestions` can change the behavior of the code for other rules:
+
+```bash
+npx oxlint --fix
+npx oxlint -A all -D typescript/no-import-type-side-effects --fix-suggestions
+```
+
 Oxlint does not have these rules, so they are no longer checked. Remove them from your config:
 
 - General: `no-dupe-args`, `no-octal`

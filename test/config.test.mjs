@@ -42,6 +42,7 @@ test('default and nested React config report the expected rules', () => {
             'typescript(explicit-module-boundary-types)',
             'typescript(no-floating-promises)',
         ],
+        'typeImports.ts': ['typescript(consistent-type-imports)', 'typescript(no-import-type-side-effects)'],
         'imports.ts': ['import(no-duplicates)', 'jsdoc(no-blank-blocks)'],
         'legacy.js': ['eslint(no-undef)', 'eslint(prefer-template)'],
         'common.cjs': ['eslint(no-undef)'],
