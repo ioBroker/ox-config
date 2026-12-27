@@ -33,14 +33,19 @@ jobs:
               id: find
               run: |
                   VERSION=$(node -p "require('./package.json').version")
+                  # `--first-parent` leaves out commits that a merged PR brought along, their subject can be anything.
                   # Only the subject counts, GitHub adds the PR number to it: "[OFFICIAL RELEASE] 1.2.3 (#4)"
-                  SHA=$(git log --format='%H %s' | awk -v title="[OFFICIAL RELEASE] $VERSION" '
+                  SHA=$(git log --first-parent --format='%H %s' | awk -v title="[OFFICIAL RELEASE] $VERSION" '
                       { subject = substr($0, length($1) + 2) }
                       !found && (subject == title || index(subject, title " (#") == 1) { print $1; found = 1 }
                   ')
                   if [ -z "$SHA" ] || git rev-parse -q --verify "refs/tags/v$VERSION" > /dev/null; then
                       echo "Nothing to publish for version $VERSION"
                       exit 0
+                  fi
+                  if [ "$(git show "$SHA:package.json" | node -p "JSON.parse(require('fs').readFileSync(0)).version")" != "$VERSION" ]; then
+                      echo "::error::Release commit $SHA does not contain version $VERSION"
+                      exit 1
                   fi
                   echo "sha=$SHA" >> "$GITHUB_OUTPUT"
                   echo "version=$VERSION" >> "$GITHUB_OUTPUT"
@@ -91,7 +96,7 @@ jobs:
               run: |
                   # Already published if an earlier run failed at the GitHub release
                   if [ -z "$(npm view "@iobroker/ox-config@$VERSION" version 2> /dev/null)" ]; then
-                      npm publish
+                      npm publish --ignore-scripts
                   fi
 
             - name: Create GitHub release

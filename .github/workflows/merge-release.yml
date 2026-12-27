@@ -7,7 +7,12 @@ on:
 
 jobs:
     auto-merge:
-        if: github.event.pull_request.head.repo.full_name == github.repository
+        # The actor check skips a release PR that somebody else pushed to
+        if: |
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            github.event.pull_request.head.ref == 'official-release' &&
+            github.event.pull_request.user.login == 'foxbot76' &&
+            github.actor == 'foxbot76'
         runs-on: ubuntu-latest
         permissions:
             contents: write
