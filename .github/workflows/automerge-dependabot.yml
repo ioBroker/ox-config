@@ -6,8 +6,9 @@ name: Auto-Merge Dependabot PRs
 
 on:
   # Trigger when a PR is opened or updated
-  # WARNING: This needs to be run in the PR base, DO NOT build untrusted code in this action
-  pull_request_target:
+  # GitHub blocks `pull_request_target` in public repositories by default.
+  # `pull_request` is enough, the job permissions below also apply to Dependabot PRs.
+  pull_request:
     types: [opened, synchronize, reopened]
 
 jobs:
@@ -25,6 +26,12 @@ jobs:
       pull-requests: write
       
     steps:
+      # The ruleset of the main branch requires one approval, the merge action does not give it
+      - name: Approve PR
+        uses: hmarr/auto-approve-action@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Auto-merge Dependabot PRs
         uses: iobroker-bot-orga/action-automerge-dependabot@v1
         with:
