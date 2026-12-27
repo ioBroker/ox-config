@@ -1,6 +1,6 @@
 {
   "name": "@iobroker/ox-config",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Oxlint and Oxfmt config of ioBroker",
   "homepage": "https://github.com/ioBroker/ox-config",
   "main": "oxlint.config.mjs",
