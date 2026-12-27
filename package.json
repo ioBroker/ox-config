@@ -1,0 +1,43 @@
+{
+  "name": "@iobroker/ox-config",
+  "version": "0.0.1",
+  "description": "Oxlint and Oxfmt config of ioBroker",
+  "homepage": "https://github.com/ioBroker/ox-config",
+  "main": "oxlint.config.mjs",
+  "author": {
+    "name": "Apollon77",
+    "email": "iobroker@fischer-ka.de"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "oxlint.config.mjs",
+    "oxfmt.config.mjs",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ioBroker/ox-config"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "peerDependencies": {
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "oxlint-tsgolint": "^7.1.2000",
+    "typescript": "~7.1.2"
+  },
+  "devDependencies": {
+    "@alcalzone/release-script": "^5.2.1"
+  },
+  "scripts": {
+    "lint": "oxlint -c oxlint.config.mjs --ignore-pattern test/fixtures",
+    "format": "oxfmt -c oxfmt.config.mjs",
+    "format-verify": "oxfmt -c oxfmt.config.mjs --check",
+    "test": "node --test \"test/*.test.mjs\"",
+    "release": "release-script -y --noPush"
+  }
+}
