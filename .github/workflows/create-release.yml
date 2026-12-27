@@ -15,7 +15,9 @@ on:
 
 jobs:
     publish-config:
+        if: github.ref == 'refs/heads/main'
         runs-on: ubuntu-22.04
+        environment: release # Holds PR_TOKEN, limited to the main branch
 
         strategy:
             matrix:

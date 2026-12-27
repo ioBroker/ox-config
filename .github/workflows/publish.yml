@@ -1,98 +1,108 @@
-name: Merge and Release
+name: Publish
 
-# Run this job on all pushes and pull requests
-# as well as tags with a semantic version
+# Runs only with the workflow file and the code of the main branch, never with those of a PR.
+# A merge done with GITHUB_TOKEN does not trigger `push`, so automated releases arrive through `workflow_run`.
 on:
     push:
         branches:
-            - '*'
-    pull_request: {}
+            - main
+    workflow_run:
+        workflows: [Merge release]
+        types: [completed]
 
-# Cancel previous PR/branch runs when a new commit is pushed
+permissions:
+    contents: read
+
 concurrency:
-    group: ${{ github.ref }}
-    cancel-in-progress: true
+    group: publish
 
 jobs:
-    auto-merge:
-        if: |
-            always() &&
-            github.event_name == 'pull_request'
+    find-release:
         runs-on: ubuntu-latest
-        permissions:
-            contents: write
-            id-token: write
+        outputs:
+            sha: ${{ steps.find.outputs.sha }}
+            version: ${{ steps.find.outputs.version }}
         steps:
-            - id: automerge
-              name: automerge
-              uses: 'pascalgn/automerge-action@v0.16.4'
-              env:
-                  GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}'
-                  MERGE_LABELS: 'automated pr 🔧'
-                  MERGE_FILTER_AUTHOR: 'foxbot76'
-                  MERGE_FORKS: 'false'
-                  MERGE_DELETE_BRANCH: 'false'
-                  UPDATE_LABELS: 'automated pr 🔧'
-                  MERGE_METHOD: 'squash'
-                  MERGE_COMMIT_MESSAGE: 'pull-request-title-and-description'
-                  MERGE_RETRY_SLEEP: 10000
-
             - name: Checkout code
-              if: steps.automerge.outputs.mergeResult == 'merged'
               uses: actions/checkout@v7
               with:
-                  fetch-depth: 0 # Fetch the history, or this action won't work
-                  ref: 'main'
+                  ref: main
+                  fetch-depth: 0 # The release commit and the tags are searched in the history
 
-            - name: Use Node.js ${{ matrix.node-version }}
-              if: steps.automerge.outputs.mergeResult == 'merged'
+            - name: Find a release commit that has no tag yet
+              id: find
+              run: |
+                  VERSION=$(node -p "require('./package.json').version")
+                  # Only the subject counts, GitHub adds the PR number to it: "[OFFICIAL RELEASE] 1.2.3 (#4)"
+                  SHA=$(git log --format='%H %s' | awk -v title="[OFFICIAL RELEASE] $VERSION" '
+                      { subject = substr($0, length($1) + 2) }
+                      !found && (subject == title || index(subject, title " (#") == 1) { print $1; found = 1 }
+                  ')
+                  if [ -z "$SHA" ] || git rev-parse -q --verify "refs/tags/v$VERSION" > /dev/null; then
+                      echo "Nothing to publish for version $VERSION"
+                      exit 0
+                  fi
+                  echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+                  echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+    test:
+        needs: find-release
+        if: needs.find-release.outputs.sha != ''
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout release commit
+              uses: actions/checkout@v7
+              with:
+                  ref: ${{ needs.find-release.outputs.sha }}
+
+            - name: Use Node.js 24.x
               uses: actions/setup-node@v7
               with:
                   node-version: 24.x
 
-            - name: Determine version
-              if: steps.automerge.outputs.mergeResult == 'merged'
-              id: version
-              uses: actions/github-script@v9
-              with:
-                  result-encoding: string
-                  script: |
-                      return require('./package.json').version;
-
-            - name: Extract the commit body
-              if: steps.automerge.outputs.mergeResult == 'merged'
-              id: extract_release
-              # The body may be multiline, therefore we need to escape some characters
-              run: |
-                  BODY=$(git show -s --format=%b)
-                  BODY="${BODY//'%'/'%25'}"
-                  BODY="${BODY//$'\n'/'%0A'}"
-                  BODY="${BODY//$'\r'/'%0D'}"
-                  echo "::set-output name=BODY::$BODY"
-
-            - name: Install Dependencies
-              if: steps.automerge.outputs.mergeResult == 'merged'
+            - name: Install dependencies
               run: npm ci
 
             - name: Test
-              if: steps.automerge.outputs.mergeResult == 'merged'
               run: npm run lint && npm run format-verify && npm test
 
-            - name: Publish package to npm
-              if: steps.automerge.outputs.mergeResult == 'merged'
-              run: |
-                  npm install -g npm@latest
-                  npm -v
-                  npm publish
-
-            - name: Create Github Release
-              if: steps.automerge.outputs.mergeResult == 'merged'
-              uses: ncipollo/release-action@v1
-              env:
-                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    # Does not install dependencies, because their code would run with the permission to publish
+    publish:
+        needs: [find-release, test]
+        runs-on: ubuntu-latest
+        environment: npm
+        permissions:
+            contents: write
+            id-token: write
+        steps:
+            - name: Checkout release commit
+              uses: actions/checkout@v7
               with:
-                  tag: v${{ steps.version.outputs.result }}
-                  name: Release v${{ steps.version.outputs.result }}
-                  draft: false
-                  prerelease: ${{ contains(steps.version.outputs.result, '-') }}
-                  body: ${{ steps.extract_release.outputs.BODY }}
+                  ref: ${{ needs.find-release.outputs.sha }}
+
+            - name: Use Node.js 24.x
+              uses: actions/setup-node@v7
+              with:
+                  node-version: 24.x
+
+            - name: Publish package to npm
+              env:
+                  VERSION: ${{ needs.find-release.outputs.version }}
+              run: |
+                  # Already published if an earlier run failed at the GitHub release
+                  if [ -z "$(npm view "@iobroker/ox-config@$VERSION" version 2> /dev/null)" ]; then
+                      npm publish
+                  fi
+
+            - name: Create GitHub release
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  SHA: ${{ needs.find-release.outputs.sha }}
+                  VERSION: ${{ needs.find-release.outputs.version }}
+              run: |
+                  git show -s --format=%b "$SHA" > "$RUNNER_TEMP/notes.md"
+                  PRERELEASE=()
+                  if [[ "$VERSION" == *-* ]]; then
+                      PRERELEASE=(--prerelease)
+                  fi
+                  gh release create "v$VERSION" --target "$SHA" --title "Release v$VERSION" --notes-file "$RUNNER_TEMP/notes.md" "${PRERELEASE[@]}"

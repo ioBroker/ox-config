@@ -1,0 +1,28 @@
+name: Merge release
+
+# Merges the release PR created by create-release.yml. publish.yml publishes it afterwards.
+on:
+    pull_request:
+        types: [opened, synchronize, reopened, labeled]
+
+jobs:
+    auto-merge:
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+            pull-requests: write
+        steps:
+            - name: automerge
+              uses: 'pascalgn/automerge-action@v0.16.4'
+              env:
+                  GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}'
+                  MERGE_LABELS: 'automated pr 🔧'
+                  MERGE_FILTER_AUTHOR: 'foxbot76'
+                  MERGE_FORKS: 'false'
+                  MERGE_DELETE_BRANCH: 'false'
+                  UPDATE_LABELS: 'automated pr 🔧'
+                  MERGE_METHOD: 'squash'
+                  MERGE_COMMIT_MESSAGE: 'pull-request-title-and-description'
+                  MERGE_RETRIES: 30
+                  MERGE_RETRY_SLEEP: 10000
