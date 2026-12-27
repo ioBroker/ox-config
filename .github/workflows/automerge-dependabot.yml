@@ -16,10 +16,12 @@ jobs:
     runs-on: ubuntu-latest
     # The PR has to come from Dependabot in this repository. `github.actor` alone only says who triggered the run,
     # it is checked as well to skip Dependabot PRs that somebody else pushed to.
+    # Updates of GitHub Actions need a manual merge: this workflow would run the new action version from the PR.
     if: |
       github.event.pull_request.user.login == 'dependabot[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.actor == 'dependabot[bot]'
+      github.actor == 'dependabot[bot]' &&
+      !startsWith(github.head_ref, 'dependabot/github_actions/')
     
     permissions:
       contents: write
@@ -34,13 +36,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Auto-merge Dependabot PRs
-        uses: iobroker-bot-orga/action-automerge-dependabot@v1
+        uses: iobroker-bot-orga/action-automerge-dependabot@8035d7cb7d8968c65daea0bffcd582f50cc69567 # v1.2.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           # Optional: Path to your auto-merge configuration file
           # config-file-path: '.github/auto-merge.yml'
-          # Optional: Merge method (merge, squash, or rebase)
-          # merge-method: 'squash'
+          # The repository allows only squash, the default of the action is merge
+          merge-method: 'squash'
           # Optional: Wait for other checks to complete
           # wait-for-checks: 'true'
           # Optional: Maximum time to wait for checks in seconds (default: 3600)
